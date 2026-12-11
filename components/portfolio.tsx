@@ -724,9 +724,6 @@ export function Portfolio() {
               <Card className="md:col-span-3 flex flex-col">
                 <CardHeader>
                   <CardTitle className="text-xl">Send a Message</CardTitle>
-                  <CardDescription>
-                    Prepares an email draft to sprakaraddi@gmail.com in your default mail client.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1">
                   <form className="space-y-4 h-full flex flex-col justify-between" onSubmit={handleContactSubmit}>
