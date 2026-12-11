@@ -14,10 +14,9 @@ const geistMono = localFont({
 });
 
 const siteUrl = "https://codexhammer.github.io";
-const siteTitle =
-  "Appan Rakaraddi | AI Researcher — Computer Vision, Graph Neural Networks & Continual Learning";
+const siteTitle = "Appan Rakaraddi — AI Researcher (IISc, NTU Ph.D.)";
 const siteDescription =
-  "Portfolio of Appan Rakaraddi, Postdoctoral Fellow at Indian Institute of Science (IISc), Bengaluru and Ph.D. from NTU Singapore. Research in Computer Vision, Scene Graph Generation, Open-Vocabulary Learning, Graph Neural Networks, Continual Learning, and Few-shot Learning.";
+  "Appan Rakaraddi, AI Researcher & Postdoctoral Fellow at IISc Bengaluru (Ph.D., NTU Singapore). Research in Computer Vision, GNNs, and Continual Learning.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -27,6 +26,7 @@ export const metadata: Metadata = {
   },
   description: siteDescription,
   keywords: [
+    "Appan",
     "Appan Rakaraddi",
     "AI Researcher",
     "Postdoctoral Fellow IISc",
@@ -92,17 +92,38 @@ const jsonLd = {
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       url: siteUrl,
-      name: "Appan Rakaraddi — AI Researcher Portfolio",
+      name: "Appan Rakaraddi — AI Researcher",
       description: siteDescription,
+      publisher: { "@id": `${siteUrl}/#person` },
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": `${siteUrl}/#profilepage`,
+      url: siteUrl,
+      name: siteTitle,
+      mainEntity: { "@id": `${siteUrl}/#person` },
+      isPartOf: { "@id": `${siteUrl}/#website` },
       inLanguage: "en-US",
     },
     {
       "@type": "Person",
       "@id": `${siteUrl}/#person`,
       name: "Appan Rakaraddi",
+      givenName: "Appan",
+      familyName: "Rakaraddi",
+      alternateName: [
+        "codexhammer",
+        "Rakaraddi Appan",
+        "A. Rakaraddi",
+        "Appan Rakaraddi, Ph.D.",
+      ],
       url: siteUrl,
+      image: `${siteUrl}/og-image.png`,
+      description: siteDescription,
       email: "mailto:sprakaraddi@gmail.com",
       jobTitle: "Postdoctoral Fellow",
+      mainEntityOfPage: { "@id": `${siteUrl}/#profilepage` },
       worksFor: {
         "@type": "Organization",
         name: "Indian Institute of Science (IISc), Bengaluru",
@@ -121,6 +142,7 @@ const jsonLd = {
         "Graph Neural Networks",
         "Continual Learning",
         "Few-shot Learning",
+        "Meta Learning",
         "Computer Vision",
         "Scene Graph Generation",
         "Open-Vocabulary Learning",

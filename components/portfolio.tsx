@@ -18,13 +18,14 @@ import {
   Eye,
   Send,
   CheckCircle2,
+  AlertCircle,
+  Loader2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import {
   Accordion,
   AccordionContent,
@@ -172,42 +173,27 @@ const SKILL_GROUPS = [
   {
     id: "ai-ml",
     title: "AI / ML Frameworks",
-    skills: [
-      { name: "PyTorch", percentage: 95 },
-      { name: "TensorFlow", percentage: 85 },
-      { name: "JAX", percentage: 80 },
-      { name: "Keras", percentage: 88 },
-    ],
+    skills: ["PyTorch", "TensorFlow", "JAX", "Keras"],
   },
   {
     id: "dev-frameworks",
     title: "Development & Databases",
-    skills: [
-      { name: "HTML / CSS / JS", percentage: 90 },
-      { name: "Django", percentage: 88 },
-      { name: "Flutter", percentage: 85 },
-      { name: "Firebase", percentage: 80 },
-      { name: "MySQL", percentage: 85 },
-    ],
+    skills: ["HTML / CSS / JS", "Django", "Flutter", "Firebase", "PostgreSQL"],
   },
   {
     id: "programming-languages",
     title: "Programming Languages",
-    skills: [
-      { name: "Python", percentage: 95 },
-      { name: "C++", percentage: 85 },
-      { name: "Java", percentage: 80 },
-      { name: "Dart", percentage: 78 },
-    ],
+    skills: ["Python", "C++", "Java", "Dart"],
   },
   {
     id: "miscellaneous",
     title: "Research & Systems",
     skills: [
-      { name: "Computer Vision", percentage: 92 },
-      { name: "Multimodal & VLMs", percentage: 90 },
-      { name: "Generative AI & LLMs", percentage: 90 },
-      { name: "Reinforcement Learning", percentage: 85 },
+      "Computer Vision",
+      "Multimodal & VLMs",
+      "Generative AI & LLMs",
+      "Meta Learning",
+      "Graph Neural Networks",
     ],
   },
 ]
@@ -230,12 +216,17 @@ function SectionHeader({ kicker, title, description }: { kicker: string; title: 
   )
 }
 
+const CONTACT_EMAIL = "sprakaraddi@gmail.com"
+const CONTACT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`
+
 export function Portfolio() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [contactName, setContactName] = useState('')
   const [contactEmail, setContactEmail] = useState('')
   const [contactMessage, setContactMessage] = useState('')
-  const [formSubmitted, setFormSubmitted] = useState(false)
+  const [contactHoney, setContactHoney] = useState('')
+  const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
+  const [formFeedback, setFormFeedback] = useState('')
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
@@ -250,14 +241,76 @@ export function Portfolio() {
     document.documentElement.classList.toggle('dark', newTheme === 'dark')
   }
 
-  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const subject = encodeURIComponent(`Portfolio inquiry from ${contactName.trim()}`)
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(`Website inquiry from ${contactName.trim() || 'visitor'}`)
     const body = encodeURIComponent(
       `Name: ${contactName.trim()}\nEmail: ${contactEmail.trim()}\n\n${contactMessage.trim()}`
     )
-    window.location.href = `mailto:sprakaraddi@gmail.com?subject=${subject}&body=${body}`
-    setFormSubmitted(true)
+    return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`
+  }
+
+  const handleContactSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const name = contactName.trim()
+    const email = contactEmail.trim()
+    const message = contactMessage.trim()
+
+    if (!name || !email || !message) {
+      setFormStatus('error')
+      setFormFeedback('Please fill in your name, email address, and message.')
+      return
+    }
+
+    if (contactHoney) {
+      setFormStatus('success')
+      setFormFeedback('Thank you for your message!')
+      return
+    }
+
+    setFormStatus('submitting')
+    setFormFeedback('')
+
+    try {
+      const response = await fetch(CONTACT_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          _subject: `Website inquiry from ${name}`,
+          _captcha: 'false',
+          _honey: contactHoney,
+        }),
+      })
+
+      const data: { success?: boolean | string; message?: string } = await response
+        .json()
+        .catch(() => ({}))
+
+      const isSuccess = response.ok && (data.success === true || data.success === 'true')
+      if (!isSuccess) {
+        setFormStatus('error')
+        setFormFeedback(
+          data.message ||
+          'Unable to send right now. Please try again or use your email client below.'
+        )
+        return
+      }
+
+      setContactName('')
+      setContactEmail('')
+      setContactMessage('')
+      setFormStatus('success')
+      setFormFeedback('Message sent successfully! Thank you for reaching out.')
+    } catch {
+      setFormStatus('error')
+      setFormFeedback('Network error while sending message. You can send via your email client below.')
+    }
   }
 
   return (
@@ -290,11 +343,10 @@ export function Portfolio() {
                       .dot {
                         offset-path: attr(d);
                         animation: moveAlongPath 2.2s infinite;
-                        fill: #6366f1;
+                        fill: #ef4444;
                       }
                       .dot-layer2 {
                         animation-delay: 1.1s;
-                        fill: #10b981;
                       }
                     `}
                   </style>
@@ -390,17 +442,22 @@ export function Portfolio() {
               </a>
             </nav>
 
-            <div className="flex items-center gap-2 pl-2 border-l border-border">
-              <Switch
-                checked={theme === 'dark'}
-                onCheckedChange={toggleTheme}
-                aria-label="Toggle dark mode"
-              />
-              {theme === 'dark' ? (
-                <Moon className="h-4 w-4 text-muted-foreground" />
-              ) : (
-                <Sun className="h-4 w-4 text-muted-foreground" />
-              )}
+            <div className="flex items-center pl-2 border-l border-border">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </Button>
             </div>
           </div>
         </div>
@@ -639,20 +696,14 @@ export function Portfolio() {
                         {group.title}
                       </AccordionTrigger>
                       <AccordionContent>
-                        <div className="space-y-3.5 pt-2">
+                        <div className="flex flex-wrap gap-2 pt-2">
                           {group.skills.map((skill) => (
-                            <div key={skill.name} className="space-y-1.5">
-                              <div className="flex items-center justify-between text-sm">
-                                <span className="font-medium text-foreground">{skill.name}</span>
-                                <span className="text-xs font-mono text-muted-foreground">{skill.percentage}%</span>
-                              </div>
-                              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                                <div
-                                  className="bg-gradient-to-r from-indigo-500 to-emerald-400 h-2 rounded-full transition-all duration-500"
-                                  style={{ width: `${skill.percentage}%` }}
-                                />
-                              </div>
-                            </div>
+                            <span
+                              key={skill}
+                              className="inline-flex items-center rounded-md border border-border bg-muted/60 px-3 py-1 text-sm font-medium text-foreground"
+                            >
+                              {skill}
+                            </span>
                           ))}
                         </div>
                       </AccordionContent>
@@ -676,9 +727,6 @@ export function Portfolio() {
               <Card className="md:col-span-2 flex flex-col justify-between">
                 <CardHeader>
                   <CardTitle className="text-xl">Contact Details</CardTitle>
-                  <CardDescription className="leading-relaxed">
-                    Direct ways to reach me or review my latest work and CV.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-3 text-sm">
@@ -727,15 +775,30 @@ export function Portfolio() {
                 </CardHeader>
                 <CardContent className="flex-1">
                   <form className="space-y-4 h-full flex flex-col justify-between" onSubmit={handleContactSubmit}>
+                    <input
+                      type="text"
+                      name="_honey"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      className="hidden"
+                      aria-hidden="true"
+                      value={contactHoney}
+                      onChange={(e) => setContactHoney(e.target.value)}
+                    />
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label htmlFor="name">Name</Label>
                           <Input
                             id="name"
+                            name="name"
                             placeholder="Your name"
                             value={contactName}
-                            onChange={(e) => setContactName(e.target.value)}
+                            onChange={(e) => {
+                              setContactName(e.target.value)
+                              if (formStatus !== 'idle') setFormStatus('idle')
+                            }}
+                            disabled={formStatus === 'submitting'}
                             required
                           />
                         </div>
@@ -743,10 +806,15 @@ export function Portfolio() {
                           <Label htmlFor="email">Email</Label>
                           <Input
                             id="email"
+                            name="email"
                             placeholder="you@example.com"
                             type="email"
                             value={contactEmail}
-                            onChange={(e) => setContactEmail(e.target.value)}
+                            onChange={(e) => {
+                              setContactEmail(e.target.value)
+                              if (formStatus !== 'idle') setFormStatus('idle')
+                            }}
+                            disabled={formStatus === 'submitting'}
                             required
                           />
                         </div>
@@ -755,24 +823,52 @@ export function Portfolio() {
                         <Label htmlFor="message">Message</Label>
                         <Textarea
                           id="message"
+                          name="message"
                           rows={5}
                           placeholder="Your message"
                           value={contactMessage}
-                          onChange={(e) => setContactMessage(e.target.value)}
+                          onChange={(e) => {
+                            setContactMessage(e.target.value)
+                            if (formStatus !== 'idle') setFormStatus('idle')
+                          }}
+                          disabled={formStatus === 'submitting'}
                           required
                         />
                       </div>
                     </div>
                     <div className="space-y-3 pt-2">
-                      <Button type="submit" className="w-full">
-                        <Send className="mr-2 h-4 w-4" />
-                        Send Message
+                      <Button type="submit" className="w-full" disabled={formStatus === 'submitting'}>
+                        {formStatus === 'submitting' ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Sending...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="mr-2 h-4 w-4" />
+                            Send Message
+                          </>
+                        )}
                       </Button>
-                      {formSubmitted && (
+                      {formStatus === 'success' && (
                         <p role="status" className="flex items-center justify-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
                           <CheckCircle2 className="h-4 w-4 shrink-0" />
-                          Your email draft has been prepared for sprakaraddi@gmail.com.
+                          {formFeedback}
                         </p>
+                      )}
+                      {formStatus === 'error' && (
+                        <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive space-y-1 text-center">
+                          <p className="flex items-center justify-center gap-1.5">
+                            <AlertCircle className="h-4 w-4 shrink-0" />
+                            <span>{formFeedback}</span>
+                          </p>
+                          <a
+                            href={buildMailtoHref()}
+                            className="inline-block underline underline-offset-4 font-medium hover:opacity-80"
+                          >
+                            Open in email client instead
+                          </a>
+                        </div>
                       )}
                     </div>
                   </form>
@@ -786,7 +882,6 @@ export function Portfolio() {
       <footer className="py-6 w-full shrink-0 border-t border-border bg-muted/30">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} Appan Rakaraddi. All rights reserved.</p>
-          <p>Hosted at codexhammer.github.io</p>
         </div>
       </footer>
     </div>
